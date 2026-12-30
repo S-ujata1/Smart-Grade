@@ -275,47 +275,59 @@
       }
     }
 
-    async function saveToGoogleSheets() {
-      if (!latestRecord) {
-        showMessage("Please calculate the result before saving.", "error");
-        return;
-      }
-      if (GOOGLE_SCRIPT_URL.includes("PASTE_YOUR_")) {
-        showMessage("Add your deployed Google Apps Script Web App URL in the HTML file first.", "error");
-        return;
-      }
+    
+async function saveToGoogleSheets() {
+  if (!latestRecord) {
+    showMessage("Please calculate the result before saving.", "error");
+    return;
+  }
 
-      const button = el("saveBtn");
-      button.disabled = true;
-      button.textContent = "Submitting…";
+  const button = el("saveBtn");
+  button.disabled = true;
+  button.textContent = "Submitting...";
 
-      try {
-        /*
-          text/plain avoids a browser CORS preflight. With mode:no-cors,
-          the browser cannot read the response, so this page cannot verify
-          whether Google Sheets saved the row. Check the Sheet after submission.
-        */
-        await fetch(GOOGLE_SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({
-            ...latestRecord,
-            submittedAt: new Date().toISOString()
-          })
-        });
+  const submissionId = "SGC-" + Date.now();
 
-        showMessage(
-          "Submission sent. Because the browser cannot read the Apps Script response in no-cors mode, check your Google Sheet to confirm that the row was saved.",
-          "info"
-        );
-      } catch (error) {
-        showMessage("The submission could not be sent. Check your internet connection and Apps Script deployment URL, then try again.", "error");
-      } finally {
-        button.disabled = false;
-        button.textContent = "Save Record to Google Sheets";
-      }
-    }
+  try {
+    const payload = {
+      ...latestRecord,
+      submissionId: submissionId,
+      submittedAt: new Date().toISOString()
+    };
+
+    console.log("Submitting to Google Sheets:", payload);
+    console.log("Apps Script URL:", GOOGLE_SCRIPT_URL);
+
+    const response = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    console.log("Request completed. Response type:", response.type);
+    console.log("Submission ID:", submissionId);
+
+    showMessage(
+      "Request sent. Check Apps Script Executions to confirm whether the record was saved. Submission ID: " + submissionId,
+      "info"
+    );
+
+  } catch (error) {
+    console.error("Google Sheets submission error:", error);
+
+    showMessage(
+      "Submission failed: " + error.message,
+      "error"
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save Record to Google Sheets";
+  }
+}
 
     function resetForm() {
       document.querySelectorAll("input").forEach(input => input.value = "");
