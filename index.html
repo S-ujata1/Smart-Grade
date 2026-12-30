@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Grade Calculator</title>
+  <style>
+    :root {
+      --primary: #3157d5;
+      --primary-dark: #2443ad;
+      --ink: #182238;
+      --muted: #667085;
+      --line: #e3e8f2;
+      --surface: #f5f7fc;
+      --success: #147a48;
+      --danger: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(135deg, #eef2ff, #f8fbff 55%, #edf8f4);
+      min-height: 100vh;
+      padding: 28px 16px;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    header p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 36px rgba(30, 50, 90, .08);
+      margin-bottom: 18px;
+    }
+    h2 { font-size: 1.2rem; margin: 0 0 18px; }
+    .student-grid, .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    label { font-size: .92rem; font-weight: 700; }
+    input {
+      width: 100%;
+      border: 1px solid #cfd6e4;
+      border-radius: 9px;
+      padding: 12px 13px;
+      font-size: 1rem;
+      color: var(--ink);
+      background: #fff;
+    }
+    input:focus { outline: 3px solid rgba(49, 87, 213, .14); border-color: var(--primary); }
+    .subject-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px;
+      background: #fcfdff;
+    }
+    .subject-item label { display: block; margin-bottom: 8px; }
+    .hint { color: var(--muted); font-size: .82rem; font-weight: 400; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: .95rem;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .primary { background: var(--primary); color: white; }
+    .primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .secondary { background: #edf0f7; color: var(--ink); }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .metric { background: var(--surface); padding: 16px; border-radius: 12px; }
+    .metric span { display: block; color: var(--muted); font-size: .82rem; margin-bottom: 7px; }
+    .metric strong { font-size: 1.45rem; }
+    .status { margin-top: 14px; padding: 12px 14px; border-radius: 9px; line-height: 1.45; }
+    .status.info { background: #eef3ff; color: #2443ad; }
+    .status.success { background: #eaf7ef; color: var(--success); }
+    .status.error { background: #fff0ef; color: var(--danger); }
+    .note { color: var(--muted); font-size: .85rem; line-height: 1.5; margin: 12px 0 0; }
+    footer { text-align: center; color: var(--muted); font-size: .82rem; padding: 8px; }
+    @media (max-width: 650px) {
+      .student-grid, .subject-grid { grid-template-columns: 1fr; }
+      .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>🎓 Smart Grade Calculator</h1>
+      <p>Enter student details and subject marks to calculate the result automatically.</p>
+    </header>
+
+    <section class="card">
+      <h2>Student Information</h2>
+      <div class="student-grid">
+        <div class="field">
+          <label for="studentName">Student Name</label>
+          <input id="studentName" type="text" placeholder="Enter student name" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="rollNumber">Roll Number</label>
+          <input id="rollNumber" type="text" placeholder="Enter roll number">
+        </div>
+        <div class="field">
+          <label for="className">Class / Programme</label>
+          <input id="className" type="text" placeholder="e.g. MBA">
+        </div>
+        <div class="field">
+          <label for="semester">Semester / Term</label>
+          <input id="semester" type="text" placeholder="e.g. Semester 1">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Subject-wise Marks <span class="hint">(each subject is out of 100)</span></h2>
+      <div class="subject-grid" id="subjectFields">
+        <div class="subject-item">
+          <label for="mark1">Marketing Management</label>
+          <input id="mark1" class="mark-input" type="number" min="0" max="100" step="0.01" placeholder="Enter marks">
+        </div>
+        <div class="subject-item">
+          <label for="mark2">Consumer Behaviour</label>
+          <input id="mark2" class="mark-input" type="number" min="0" max="100" step="0.01" placeholder="Enter marks">
+        </div>
+        <div class="subject-item">
+          <label for="mark3">Business Research</label>
+          <input id="mark3" class="mark-input" type="number" min="0" max="100" step="0.01" placeholder="Enter marks">
+        </div>
+        <div class="subject-item">
+          <label for="mark4">Strategic Management</label>
+          <input id="mark4" class="mark-input" type="number" min="0" max="100" step="0.01" placeholder="Enter marks">
+        </div>
+        <div class="subject-item">
+          <label for="mark5">Business Analytics</label>
+          <input id="mark5" class="mark-input" type="number" min="0" max="100" step="0.01" placeholder="Enter marks">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="calculateBtn" type="button">Calculate Result</button>
+        <button class="secondary" id="saveBtn" type="button" disabled>Save Record to Google Sheets</button>
+        <button class="secondary" id="resetBtn" type="button">Reset Form</button>
+      </div>
+      <div id="message" class="status info" role="status" aria-live="polite">
+        Enter all five subject marks, then select Calculate Result.
+      </div>
+    </section>
+
+    <section class="card" aria-live="polite">
+      <h2>Result Summary</h2>
+      <div class="result-grid">
+        <div class="metric"><span>Total Marks</span><strong id="totalMarks">—</strong></div>
+        <div class="metric"><span>Percentage</span><strong id="percentage">—</strong></div>
+        <div class="metric"><span>Grade</span><strong id="grade">—</strong></div>
+        <div class="metric"><span>Result</span><strong id="result">—</strong></div>
+      </div>
+      <p class="note">
+        Sample grading scale: O = 90–100, A+ = 80–89.99, A = 70–79.99,
+        B+ = 60–69.99, B = 50–59.99, C = 40–49.99, F = below 40.
+        A student must score at least 40 in every subject to pass.
+        Confirm and replace this scale with your institution's official policy before using it for formal assessment.
+      </p>
+    </section>
+
+    <footer>Smart Grade Calculator · Educational demonstration</footer>
+  </main>
+
+  <script>
+    /*
+      GOOGLE SHEETS SETUP:
+      1. Deploy your Google Apps Script as a Web app.
+      2. Set access to "Anyone" if your institution permits it.
+      3. Paste the deployed Web App URL below.
+      4. The Apps Script doPost(e) should parse JSON from e.postData.contents
+         and append the fields to your Google Sheet.
+    */
+    const GOOGLE_SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+    const subjects = [
+      "Marketing Management",
+      "Consumer Behaviour",
+      "Business Research",
+      "Strategic Management",
+      "Business Analytics"
+    ];
+
+    let latestRecord = null;
+
+    const el = id => document.getElementById(id);
+    const showMessage = (message, type = "info") => {
+      el("message").textContent = message;
+      el("message").className = `status ${type}`;
+    };
+
+    function getMarks() {
+      const inputs = [...document.querySelectorAll(".mark-input")];
+      const values = inputs.map(input => input.value.trim());
+
+      if (values.some(value => value === "")) {
+        throw new Error("Please enter marks for all five subjects.");
+      }
+
+      const marks = values.map(Number);
+      if (marks.some(mark => !Number.isFinite(mark) || mark < 0 || mark > 100)) {
+        throw new Error("Marks must be valid numbers between 0 and 100.");
+      }
+      return marks;
+    }
+
+    function getGrade(percentage) {
+      if (percentage >= 90) return "O";
+      if (percentage >= 80) return "A+";
+      if (percentage >= 70) return "A";
+      if (percentage >= 60) return "B+";
+      if (percentage >= 50) return "B";
+      if (percentage >= 40) return "C";
+      return "F";
+    }
+
+    function calculateResult() {
+      try {
+        const studentName = el("studentName").value.trim();
+        const rollNumber = el("rollNumber").value.trim();
+        if (!studentName || !rollNumber) {
+          throw new Error("Please enter the student's name and roll number.");
+        }
+
+        const marks = getMarks();
+        const total = marks.reduce((sum, mark) => sum + mark, 0);
+        const percentage = total / marks.length;
+        const grade = getGrade(percentage);
+        const passed = marks.every(mark => mark >= 40);
+
+        latestRecord = {
+          studentName,
+          rollNumber,
+          className: el("className").value.trim(),
+          semester: el("semester").value.trim(),
+          subjects: subjects.map((subject, index) => ({
+            subject,
+            marks: marks[index],
+            maximumMarks: 100
+          })),
+          totalMarks: Number(total.toFixed(2)),
+          maximumTotal: 500,
+          percentage: Number(percentage.toFixed(2)),
+          grade,
+          result: passed ? "PASS" : "FAIL"
+        };
+
+        el("totalMarks").textContent = `${total.toFixed(2)} / 500`;
+        el("percentage").textContent = `${percentage.toFixed(2)}%`;
+        el("grade").textContent = grade;
+        el("result").textContent = passed ? "PASS" : "FAIL";
+        el("saveBtn").disabled = false;
+        showMessage("Result calculated. Review the details, then save the record to Google Sheets.", "success");
+      } catch (error) {
+        latestRecord = null;
+        el("saveBtn").disabled = true;
+        showMessage(error.message, "error");
+      }
+    }
+
+    async function saveToGoogleSheets() {
+      if (!latestRecord) {
+        showMessage("Please calculate the result before saving.", "error");
+        return;
+      }
+      if (GOOGLE_SCRIPT_URL.includes("PASTE_YOUR_")) {
+        showMessage("Add your deployed Google Apps Script Web App URL in the HTML file first.", "error");
+        return;
+      }
+
+      const button = el("saveBtn");
+      button.disabled = true;
+      button.textContent = "Submitting…";
+
+      try {
+        /*
+          text/plain avoids a browser CORS preflight. With mode:no-cors,
+          the browser cannot read the response, so this page cannot verify
+          whether Google Sheets saved the row. Check the Sheet after submission.
+        */
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify({
+            ...latestRecord,
+            submittedAt: new Date().toISOString()
+          })
+        });
+
+        showMessage(
+          "Submission sent. Because the browser cannot read the Apps Script response in no-cors mode, check your Google Sheet to confirm that the row was saved.",
+          "info"
+        );
+      } catch (error) {
+        showMessage("The submission could not be sent. Check your internet connection and Apps Script deployment URL, then try again.", "error");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save Record to Google Sheets";
+      }
+    }
+
+    function resetForm() {
+      document.querySelectorAll("input").forEach(input => input.value = "");
+      ["totalMarks", "percentage", "grade", "result"].forEach(id => el(id).textContent = "—");
+      latestRecord = null;
+      el("saveBtn").disabled = true;
+      showMessage("Form cleared. Enter new student details and marks.");
+    }
+
+    el("calculateBtn").addEventListener("click", calculateResult);
+    el("saveBtn").addEventListener("click", saveToGoogleSheets);
+    el("resetBtn").addEventListener("click", resetForm);
+
+    // If marks or student details change after calculation, require recalculation.
+    document.querySelectorAll("input").forEach(input => {
+      input.addEventListener("input", () => {
+        latestRecord = null;
+        el("saveBtn").disabled = true;
+        showMessage("Details changed. Select Calculate Result again before saving.");
+      });
+    });
+  </script>
+</body>
+</html>
